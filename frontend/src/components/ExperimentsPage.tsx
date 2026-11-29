@@ -162,7 +162,7 @@ export function ExperimentsPage({ onOpen, collections, collectionsErr = null, lo
           <label className={`chip-toggle${starredOnly ? " on" : ""}`} title="Show starred runs only">
             <input type="checkbox" checked={starredOnly} onChange={(e) => setStarredP(e.target.checked)} /> ★ starred
           </label>
-          <input type="text" placeholder="🔍 search name or tag" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 190 }} />
+          <input type="text" placeholder="search name or tag" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 190 }} />
           <select value={sort} onChange={(e) => setSortP(e.target.value as Sort)}>
             <option value="newest">newest</option>
             <option value="starred">starred first</option>

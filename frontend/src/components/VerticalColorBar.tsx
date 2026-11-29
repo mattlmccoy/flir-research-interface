@@ -1,4 +1,5 @@
 import { NumberField } from "./NumberField.tsx";
+import { Icon } from "./Icon.tsx";
 import { useEffect, useRef } from "react";
 import { buildLut, type PaletteName } from "../lib/palette.ts";
 import { niceTicks } from "../lib/plot.ts";
@@ -50,7 +51,7 @@ export function VerticalColorBar({ palette, range, units = "C", conv = null, sca
         <button className="vbar-lock secondary" title={scaleMode === "manual" ? "Range locked — click for auto" : "Auto range — click to lock"}
           aria-pressed={scaleMode === "manual"}
           onClick={() => { if (scaleMode === "manual") setScaleMode?.("auto"); else { setManual?.({ min: Math.round(range.min * 10) / 10, max: Math.round(range.max * 10) / 10 }); setScaleMode?.("manual"); } }}>
-          {scaleMode === "manual" ? "🔒" : "AUTO"}
+          {scaleMode === "manual" ? <Icon name="lock" size={12} /> : "auto"}
         </button>
       )}
       {interactive ? <div className="vbar-end top">{num("max")}</div> : <div className="vbar-end top"><span>{fmtTemp(range.max, units, conv, 1)}</span></div>}

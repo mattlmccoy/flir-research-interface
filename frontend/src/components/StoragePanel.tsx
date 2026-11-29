@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type StorageInfo, type Volume } from "../lib/api.ts";
+import { Disclosure } from "./Disclosure.tsx";
 import { canSkipVideo, offloadHeadline, offloadRow, type OffloadDoc } from "../lib/offloadStatus.ts";
 
 function gb(bytes: number | undefined | null): string {
@@ -56,11 +57,13 @@ export function StoragePanel() {
           ) : <span className="muted">none — pick a drive below</span>}
         </span>
       </div>
+      <Disclosure label="how the drive is used">
       <div className="hint" style={{ marginTop: 8 }}>
         Recording always writes to local disk. Registering a drive lets you <b>move finished runs</b> to
         it (copy → verify → delete) from the experiments page to free space, and browse/play runs stored
         there. One drive at a time.
       </div>
+      </Disclosure>
       <div className="offload">
         <div className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
           <label className="offload-toggle">

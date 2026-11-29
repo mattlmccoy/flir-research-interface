@@ -1,4 +1,5 @@
 import { NumberField } from "./NumberField.tsx";
+import { Icon } from "./Icon.tsx";
 import { convertTemp, fmtTemp, type Conversion, type Units } from "../lib/units.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { roiId, roiLabel, type Roi, type RoiAction, type RoiStats, loadRois } from "../lib/roi.ts";
@@ -252,7 +253,7 @@ export function RoiRows({ rois, stats, selected, selectedIds, dispatch, extremes
         <li>╱ Line: drag from one end to the other; the pixels along it are measured.</li>
         <li>⬠ Polygon: click each vertex; double-click places the last one and closes the shape (Enter closes, Esc cancels, Backspace undoes a vertex). ⌇ Spline: the same, but open. ✎ Freehand: hold the mouse and draw; releasing closes the shape.</li>
         <li>↖ Select: click an ROI, then drag to move it; Delete removes it. Shift-click to select several and drag them together. ROIs stacked on top of each other: press 1–9 to select that row's ROI (or Alt/Option-click to step down through the stack), then drag anywhere inside it, even where others cover it. When a polygon, spline or line is selected, drag its square handles to edit individual vertices. Cmd/Ctrl+Z undoes an ROI change; Cmd/Ctrl+Y or Cmd/Ctrl+Shift+Z redoes it.</li>
-        <li>Smart tool: draw a loose outline around the sample (like freehand). The operator finds the sample's thermal edge inside it every frame and draws it solid, with the ring bands dashed; ⚙ sets the rings, edge rule, sensitivity and ring emissivity. Its size is measured from the thermal edge.</li>
+        <li>Smart tool: draw a loose outline around the sample (like freehand). The operator finds the sample's thermal edge inside it every frame and draws it solid, with the ring bands dashed; the settings button (sliders) sets the rings, edge rule, sensitivity and ring emissivity. Its size is measured from the thermal edge.</li>
         <li>Click the color square to recolor, set a per-ROI emissivity and reflected temperature (values are re-corrected from the camera's setting); double-click the name to rename; ◉ hides an ROI on the image and plot without removing it.</li>
       </ul>
     </Disclosure>
@@ -280,7 +281,7 @@ export function RoiRows({ rois, stats, selected, selectedIds, dispatch, extremes
             r.kind === "smart" ? <SmartValue key={`v${r.id}`} id={r.id} feed={smartFeed} overlays={smartOverlays} played={smartPlayback?.get(r.id)} units={units} conv={conv} /> : <Values key={`v${r.id}`} s={stats.get(r.id)} units={units} conv={conv} />,
             <span key={`x${r.id}`} style={{ display: "flex", gap: 4 }}>
               <button className="secondary" type="button" onClick={() => dispatch({ type: "toggleHidden", id: r.id })} aria-pressed={!!r.hidden} aria-label={`${r.hidden ? "Show" : "Hide"} ${roiLabel(r)}`} title={r.hidden ? "Hidden on the image (still measured and recorded) · click to show" : "Hide on the image (still measured and recorded)"} style={{ opacity: r.hidden ? 0.5 : 1 }}>{r.hidden ? "◌" : "◉"}</button>
-              {r.kind === "smart" ? <button className="secondary" type="button" onClick={() => setOptics(optics === r.id ? null : r.id)} aria-pressed={optics === r.id} aria-label={`Smart ROI settings for ${roiLabel(r)}`} title="Smart ROI settings: ring offsets, edge rule, sensitivity, ring emissivity">⚙</button> :
+              {r.kind === "smart" ? <button className="secondary" type="button" onClick={() => setOptics(optics === r.id ? null : r.id)} aria-pressed={optics === r.id} aria-label={`Smart ROI settings for ${roiLabel(r)}`} title="Smart ROI settings: ring offsets, edge rule, sensitivity, ring emissivity"><Icon name="sliders" /></button> :
               <button className="secondary" type="button" onClick={() => setOptics(optics === r.id ? null : r.id)} aria-pressed={optics === r.id} aria-label={`Optics for ${roiLabel(r)}`} title="Per-ROI emissivity, reflected temperature and distance (for accuracy on this region)" style={{ fontWeight: (r.emissivity !== undefined || r.reflected_c !== undefined || r.distance_m !== undefined) ? 700 : 400, color: (r.emissivity !== undefined || r.reflected_c !== undefined || r.distance_m !== undefined) ? "var(--accent)" : undefined }}>ε</button>}
               <button className="secondary" type="button" onClick={() => { dispatch({ type: "commit" }); dispatch({ type: "remove", id: r.id }); dispatch({ type: "commit" }); }} aria-label={`Remove ${roiLabel(r)}`} title="Remove">×</button>
             </span>,

@@ -1,4 +1,5 @@
 import { NumberField } from "./NumberField.tsx";
+import { Icon } from "./Icon.tsx";
 import { useState } from "react";
 import { DEFAULT_TRIGGER_FORM, reconcileTriggerForm, rfLinkWarning, triggerRois, triggerFromForm, triggerSummary, type TriggerForm } from "../lib/trigger.ts";
 import { roiLabel, type Roi } from "../lib/roi.ts";
@@ -46,7 +47,7 @@ export function ArmPanel({ rois, armed, recording, disabled, busy, recordingTo, 
           <span className="hint">{recording ? "trigger fired — recording in progress" : `waiting — ${startText}`}</span>
         </div>
         <RecordingTo name={recordingTo} reason={null} />
-        {rfWarn && <div className="bad" role="alert" style={{ fontSize: 12 }}>⚠ {rfWarn}</div>}
+        {rfWarn && <div className="bad with-icon" role="alert" style={{ fontSize: 12 }}><Icon name="alert" />{rfWarn}</div>}
         <div className="hint">{triggerSummary(armed.trigger as never)}</div>
         <div className="hint">watched value: <b>{armed.watched_value != null ? `${armed.watched_value.toFixed(2)} °C` : "—"}</b>{armed.watched_roi != null ? ` (ROI ${armed.watched_roi})` : ""} · buffered {armed.ring_frames} fr{recording ? ` · recorded ${m.frames_recorded} fr` : ""}</div>
         <div className="row">
@@ -93,7 +94,7 @@ export function ArmPanel({ rois, armed, recording, disabled, busy, recordingTo, 
       <span className="hint" style={{ gridColumn: "1 / -1" }}>{triggerSummary(spec)}</span>
 
       {rfLinkWarning(f, rfEngaged) && (
-        <div className="warnbox" role="alert" style={{ gridColumn: "1 / -1" }}>⚠ {rfLinkWarning(f, rfEngaged)}</div>
+        <div className="warnbox with-icon" role="alert" style={{ gridColumn: "1 / -1" }}><Icon name="alert" />{rfLinkWarning(f, rfEngaged)}</div>
       )}
 
       <button className="secondary" aria-expanded={adv} style={{ gridColumn: "1 / -1", justifySelf: "start" }} onClick={() => setAdv(!adv)}>{adv ? "▾ advanced" : "▸ advanced"}</button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Disclosure } from "./Disclosure.tsx";
 import { api, DEFAULT_PROFILE, type Profile, type ProfileField, type ProfileSuggestion } from "../lib/api.ts";
 
 const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -34,7 +35,9 @@ export function ProfileEditor() {
   const badKey = p.fields.some((f) => !KEY_RE.test(f.key)) || new Set(p.fields.map((f) => f.key)).size !== p.fields.length;
   return (
     <>
+      <Disclosure label="what this profile does">
       <div className="muted" style={{ marginBottom: 8 }}>The tool assumes nothing about your experiment. This profile decides which metadata fields the record panel asks for and which mark buttons (with hotkeys) appear while recording. Recordings stamp the profile name; the data format does not depend on it.</div>
+      </Disclosure>
       <div className="kv">
         <span>profile name</span><span className="v plain"><input type="text" value={p.name} maxLength={60} style={{ width: 220 }} aria-label="profile name" onChange={(e) => setP({ ...p, name: e.target.value })} /></span>
       </div>

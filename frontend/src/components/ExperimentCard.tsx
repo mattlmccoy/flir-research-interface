@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { irFormatLabel, runSize } from "../lib/runMeta.ts";
 import { api, type Experiment, type Previews } from "../lib/api.ts";
 import { keyOf } from "../lib/runKey.ts";
 import { formatSeconds, keyframeBackgroundPosition, keyframeIndex } from "../lib/keyframes.ts";
@@ -174,7 +175,7 @@ export function ExperimentCard({
           <span className="meta">
             {exp.duration_s != null && <span>{formatSeconds(exp.duration_s)}</span>}
             <span>{n} fr</span>
-            {exp.size_bytes != null && <span>{exp.size_bytes >= 1e9 ? `${(exp.size_bytes / 1e9).toFixed(2)} GB` : `${(exp.size_bytes / 1e6).toFixed(0)} MB`}</span>}
+            {exp.size_bytes != null && <span>{runSize(exp.size_bytes)}</span>}
             {meta.material != null && <span>{String(meta.material)}</span>}
           </span>
           <span><span className="badge offline">Offline · {label}</span></span>
@@ -260,8 +261,8 @@ export function ExperimentCard({
         <span className="meta">
           {exp.duration_s != null && <span>{formatSeconds(exp.duration_s)}</span>}
           <span>{n} fr</span>
-          {exp.size_bytes != null && <span title="size on disk (all files in the run folder)">{exp.size_bytes >= 1e9 ? `${(exp.size_bytes / 1e9).toFixed(2)} GB` : `${(exp.size_bytes / 1e6).toFixed(0)} MB`}</span>}
-          {exp.ir_format && <span>{exp.ir_format.replace("TemperatureLinear", "TL ")}</span>}
+          {exp.size_bytes != null && <span title="size on disk (all files in the run folder)">{runSize(exp.size_bytes)}</span>}
+          {exp.ir_format && <span title={exp.ir_format}>{irFormatLabel(exp.ir_format)}</span>}
           {meta.material != null && <span>{String(meta.material)}</span>}
           {meta.rf_forward_power_w != null && <span>{String(meta.rf_forward_power_w)} W</span>}
         </span>
@@ -308,7 +309,7 @@ export function ExperimentCard({
                 move to drive →
               </button>
             )}
-            <button className="danger" disabled={busy} onClick={remove} title="Delete this run and everything in its folder (no undo)">
+            <button className="danger-quiet" disabled={busy} onClick={remove} title="Delete this run and everything in its folder (no undo)">
               delete
             </button>
           </div>
