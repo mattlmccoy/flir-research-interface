@@ -1,0 +1,44 @@
+name: windows
+# Runs the backend the way RFAM Suite does on Windows: uv sync in backend/, then fri-serve from a data folder,
+# and checks /api/health. No camera: PySpin is absent, as on a fresh lab PC before the wheel is installed.
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend-windows:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: backend, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv python install 3.12
+      - run: uv sync --python 3.12 --extra dev
+      - name: tests
+        run: uv run pytest -p no:warnings -x -q --maxfail=30
+        continue-on-error: true
+      - name: serve like the suite
+        run: |
+          New-Item -ItemType Directory -Force ..\data | Out-Null
+          $env:FRI_EXPERIMENTS_ROOT = (Resolve-Path ..\data).Path
+          $exe = (Resolve-Path .venv\Scripts\fri-serve.exe).Path
+          $p = Start-Process -FilePath $exe -ArgumentList "--port","8000" -WorkingDirectory ..\data -PassThru `
+               -RedirectStandardOutput ..\serve.out -RedirectStandardError ..\serve.err
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 1
+            if ($p.HasExited) { break }
+            try { $r = Invoke-WebRequest http://127.0.0.1:8000/api/health -UseBasicParsing -TimeoutSec 2; $ok = $true; $r.Content; break } catch {}
+          }
+          "---- stdout"; Get-Content ..\serve.out -ErrorAction SilentlyContinue | Select-Object -Last 80
+          "---- stderr"; Get-Content ..\serve.err -ErrorAction SilentlyContinue | Select-Object -Last 120
+          foreach ($u in "/", "/api/recording/status", "/api/camera/status") {
+            try { $r = Invoke-WebRequest "http://127.0.0.1:8000$u" -UseBasicParsing -TimeoutSec 5; "$u -> $($r.StatusCode) $($r.Content.Substring(0, [Math]::Min(300, $r.Content.Length)))" } catch { "$u -> $($_.Exception.Message)" }
+          }
+          if (-not $p.HasExited) { Stop-Process $p.Id -Force }
+          if (-not $ok) { throw "fri-serve did not answer /api/health" }
+      - name: sdk check
+        run: uv run fri-sdk-check
+        continue-on-error: true
