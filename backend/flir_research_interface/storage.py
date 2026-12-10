@@ -280,12 +280,19 @@ def _write_index(path: Path, old: dict[str, Any], runs: list[dict[str, Any]], la
 
 def _rewrite_prefix(value: Any, old: Path, new: Path) -> Any:
     """``value`` with a leading ``old`` folder path replaced by ``new`` (also matched in its
-    symlink-resolved form, e.g. /var -> /private/var); anything else is returned unchanged."""
+    symlink-resolved form, e.g. /var -> /private/var); anything else is returned unchanged.
+    On Windows ``/`` and ``\\`` are both separators, so a mixed path still matches."""
     if not isinstance(value, str):
         return value
-    for prefix in dict.fromkeys((str(old), str(old.resolve()))):
-        if value == prefix or value.startswith(prefix + os.sep):
-            return str(new) + value[len(prefix):]
+    alt = os.altsep
+
+    def norm(s: str) -> str:
+        return s.replace(alt, os.sep) if alt else s
+
+    v = norm(value)
+    for prefix in dict.fromkeys(norm(p) for p in (str(old), str(old.resolve()))):
+        if v == prefix or v.startswith(prefix + os.sep):
+            return str(new) + value[len(prefix) :]
     return value
 
 

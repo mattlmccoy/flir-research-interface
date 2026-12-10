@@ -5,6 +5,7 @@ redacted). v2 entries are derived from it by adding ``collection`` (the v2 shape
 ``storage.remember_drive_runs``). Run folders made with ``mkdir`` + ``metadata.json`` are
 hand-made; they cover routing, not run contents.
 """
+
 from __future__ import annotations
 
 import json
@@ -58,7 +59,8 @@ def test_remember_one_collection_keeps_others(tmp_path: Path) -> None:
     idx = _index(local)
     assert idx["schema"] == 2
     assert [(r["collection"], r["name"]) for r in idx["runs"]] == [
-        *((None, n) for n in v1_names), ("mattmccoy", "20261110_090000_m"),
+        *((None, n) for n in v1_names),
+        ("mattmccoy", "20261110_090000_m"),
     ]
     assert "root" not in idx["runs"][-1] and "library" not in idx["runs"][-1]
     assert storage.offline_collections(local) == {"mattmccoy"}
@@ -168,7 +170,8 @@ def test_connected_listing_writes_v2_per_collection(tmp_path: Path) -> None:
     idx = _index(local)
     assert idx["schema"] == 2
     assert [(r["collection"], r["name"]) for r in idx["runs"]] == [
-        ("mattmccoy", "20261110_110000_b"), ("rf-sintering", "20261110_100000_a"),
+        ("mattmccoy", "20261110_110000_b"),
+        ("rf-sintering", "20261110_100000_a"),
     ]
 
 
@@ -234,6 +237,10 @@ def test_v1_index_rewritten_once_to_schema_2(tmp_path: Path) -> None:
     assert (local / storage.INDEX_NAME).stat().st_mtime_ns == stamp
 
 
+def _posix(p: str) -> str:
+    return p.replace("\\", "/")
+
+
 def test_move_index_entry_rewrites_collection_and_paths(tmp_path: Path) -> None:
     local = _local(tmp_path)
     shutil.copy(FIXTURE, local / storage.INDEX_NAME)  # captured paths: /Volumes/FLIR SSD/...
@@ -244,14 +251,15 @@ def test_move_index_entry_rewrites_collection_and_paths(tmp_path: Path) -> None:
     [moved] = storage.offline_runs(local, collection="rf-sintering")
     new_dir = f"{drive_root}/rf-sintering/{run['name']}"
     assert moved["name"] == run["name"]
-    assert moved["path"] == new_dir
-    assert moved["thermal_preview"]["path"] == f"{new_dir}/exports/thermal_preview.mp4"
+    assert _posix(moved["path"]) == _posix(new_dir)  # written with the OS separator
+    tp = _posix(moved["thermal_preview"]["path"])
+    assert tp == _posix(f"{new_dir}/exports/thermal_preview.mp4")
     assert run["name"] not in {r["name"] for r in storage.offline_runs(local, collection=None)}
     assert _index(local)["schema"] == 2
 
     storage.move_index_entry(local, run["name"], "rf-sintering", None, drive_root)
     [back] = [r for r in storage.offline_runs(local, collection=None) if r["name"] == run["name"]]
-    assert back["path"] == run["path"]
+    assert _posix(back["path"]) == run["path"]
     # an entry the index does not have: nothing to do, no error
     storage.move_index_entry(local, "20990101_000000_x", None, "aa", drive_root)
 
