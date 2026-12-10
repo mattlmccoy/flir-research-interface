@@ -4,6 +4,20 @@ All notable user-visible changes to the FLIR research interface (A70 thermal stu
 Versions follow `backend/pyproject.toml`; each version's date is the date of the commit that set it.
 Work committed while the package still read 0.0.1 is grouped under "Before 0.2.0".
 
+## 0.4.72 — 2026-12-10
+### Fixed
+- Drive index: moving a collection works on Windows (#20)
+
+## 0.4.71 — 2026-12-10
+### Added
+- Published as versioned releases that RFAM Suite installs and updates; runs standalone or via RFAM Suite (#16, #17, #18)
+### Changed
+- Setup page says PySpin is missing from this copy's Python and where to set the wheel, instead of "local copy not found" (#19)
+### Fixed
+- Windows: the SSD offload copy passes its hash check (lab-storage 0.1.1 opens files in binary mode) (#19)
+### Internal
+- Windows CI runs the backend the way RFAM Suite does: sync, tests, fri-serve and a health check (#19); UI polish pass
+
 ## 0.4.70 — 2026-11-17
 ### Changed
 - Experiments library remembers run sizes instead of reading every file on each listing (faster list)
