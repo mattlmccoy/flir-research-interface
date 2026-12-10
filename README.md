@@ -5,6 +5,8 @@ A50/A70 radiometric thermal cameras (GigE Vision / GenICam via the FLIR Spinnake
 built for RF-heating experiments on polymer powder and intended to replace day-to-day use of
 FLIR Research Studio.
 
+> **Two ways to run it.** Standalone, with this repo's own installer (it runs in the background as a login item), or from the [RFAM Suite](https://github.com/mattlmccoy/rfam-suite) desktop launcher, which installs, starts, stops and updates it alongside the other RFAM tools. Use one or the other on a given computer: clicking Stop in the suite turns this tool's background login item off so the two don't fight over the port.
+
 ## Use it
 
 **→ [mattlmccoy.github.io/flir-research-interface](https://mattlmccoy.github.io/flir-research-interface/)**
