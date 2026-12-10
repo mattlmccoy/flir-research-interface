@@ -73,7 +73,7 @@ export function SetupPage({ onConnected, status, onConnectFailed, collections = 
                   RFAM Suite: Settings, FLIR studio, "PySpin wheel", and pick the {String(sdk.python_tag)} wheel.
                   {sdk.pyspin_local ? ` A wheel was found at ${String(sdk.pyspin_local)}.` : ""}</div>
                 <ol>{(sdk.steps as string[] | undefined)?.map((s, i) => <li key={i}><code>{s}</code></li>)}</ol>
-                <div className="muted">Easiest fix: re-run the one-line installer from the first-run page; it fetches Spinnaker and PySpin from the project's internal mirror. Otherwise download them from Teledyne (free account).</div>
+                <div className="muted">Easiest fix: re-run the one-line installer from the first-run page; it copies Spinnaker and PySpin from the lab's SDK folder in Dropbox. Otherwise download them from Teledyne (free account).</div>
               </div>
             )}
           </>

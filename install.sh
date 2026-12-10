@@ -8,12 +8,39 @@ set -euo pipefail
 
 REPO="https://github.com/mattlmccoy/flir-research-interface.git"
 DEST="${FRI_HOME:-$HOME/flir-research-interface}"
-SDK_BASE="${FRI_SDK_BASE_URL:-https://github.com/mattlmccoy/flir-research-interface/releases/download/sdk-4.4.0.246}"
+# Teledyne's SDK can't be redistributed, so there is no public download. The installer copies it
+# from a folder on this computer: FRI_SDK_DIR, else the lab's Dropbox (any file with the exact
+# Teledyne name, up to 5 folders deep), else FRI_SDK_BASE_URL if you host a private copy.
+SDK_DIR="${FRI_SDK_DIR:-}"
+SDK_BASE="${FRI_SDK_BASE_URL:-}"
 TELEDYNE="https://www.teledynevisionsolutions.com/products/spinnaker-sdk/"
 RAW_INSTALL="https://raw.githubusercontent.com/mattlmccoy/flir-research-interface/main/install.sh"
 BIN_DIR="${FRI_BIN_DIR:-$HOME/.local/bin}"
 
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+
+# sdk_get NAME OUT: copy Teledyne file NAME to OUT from FRI_SDK_DIR, the lab Dropbox, or
+# FRI_SDK_BASE_URL. Returns non-zero when none has it.
+sdk_get() {
+  local name="$1" out="$2" root found=""
+  if [ -n "$SDK_DIR" ] && [ -f "$SDK_DIR/$name" ]; then
+    found="$SDK_DIR/$name"
+  else
+    for root in "$HOME"/*[Dd]ropbox* "$HOME"/Library/CloudStorage/*[Dd]ropbox*; do
+      [ -d "$root" ] || continue
+      found="$(find "$root" -maxdepth 5 -type f -name "$name" -print 2>/dev/null | head -1 || true)"
+      [ -n "$found" ] && break
+    done
+  fi
+  if [ -n "$found" ]; then
+    echo "using $found"
+    cp "$found" "$out"
+  elif [ -n "$SDK_BASE" ]; then
+    curl -fL --progress-bar -o "$out" "$SDK_BASE/$name"
+  else
+    return 1
+  fi
+}
 
 # Leave an easy, persistent re-run command on the machine. The long curl one-liner scrolls out of
 # the terminal after setup; `fri-update` (and the local install.sh) stay put. fri-update pulls the
@@ -122,8 +149,8 @@ _extract_spinnaker_libs_from_deb() {
   fi
   local pkg="spinnaker-4.4.0.246-noble-${debarch}-pkg.tar.gz"
   echo "fetching Spinnaker runtime libraries ($pkg)…"
-  if ! curl -fL --progress-bar -o "$tmp/sdk.tar.gz" "$SDK_BASE/$pkg"; then
-    echo "!! could not download $pkg from the mirror ($SDK_BASE)"; return 1
+  if ! sdk_get "$pkg" "$tmp/sdk.tar.gz"; then
+    echo "!! $pkg not found in FRI_SDK_DIR or the lab Dropbox; get it from $TELEDYNE"; return 1
   fi
   tar -xzf "$tmp/sdk.tar.gz" -C "$tmp"
   local sdkdir d deb x
@@ -171,14 +198,14 @@ _drop_spinvideo_from_pyspin() {
   fi
 }
 
-# Install the PySpin wheel into the operator venv. The wheel is arch-specific; we look on the SDK
-# mirror first, then for a copy the user already downloaded from Teledyne (~/Downloads or the cwd),
+# Install the PySpin wheel into the operator venv. The wheel is arch-specific; we look in
+# FRI_SDK_DIR / the lab Dropbox first, then for a copy the user already downloaded from Teledyne (~/Downloads or the cwd),
 # whether still a .tar.gz or already unpacked. Returns non-zero (with guidance) if none is found.
 _install_pyspin_wheel() {
   local pyarch="$1" tmp="$2"
   local tgz="spinnaker_python-4.4.0.246-cp312-cp312-linux_${pyarch}.tar.gz"
   local src="" whl=""
-  if curl -fsL -o "$tmp/py.tar.gz" "$SDK_BASE/$tgz"; then
+  if sdk_get "$tgz" "$tmp/py.tar.gz" >/dev/null 2>&1; then
     src="$tmp/py.tar.gz"
   else
     # A copy the user downloaded from Teledyne (Keenan's case): the tarball or an unpacked folder.
@@ -194,7 +221,7 @@ _install_pyspin_wheel() {
     whl="$(ls "$tmp"/py/*.whl "$tmp"/py/**/*.whl 2>/dev/null | head -1 || true)"
   fi
   if [ -z "$whl" ]; then
-    echo "!! PySpin wheel not found on the mirror or in ~/Downloads."
+    echo "!! PySpin wheel not found in FRI_SDK_DIR, the lab Dropbox or ~/Downloads."
     echo "   Download 'Spinnaker Python 4.4.0.246' (cp312, linux_${pyarch}) from:"
     echo "     $TELEDYNE"
     echo "   save it to ~/Downloads, then run: fri-update"
@@ -220,12 +247,12 @@ linux_install_sdk() {
     local codename pkg
     codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-noble}")"
     pkg="spinnaker-4.4.0.246-${codename}-${debarch}-pkg.tar.gz"
-    if curl -fL --progress-bar -o "$tmp/$pkg" "$SDK_BASE/$pkg"; then
+    if sdk_get "$pkg" "$tmp/$pkg"; then
       tar -xzf "$tmp/$pkg" -C "$tmp"
       ( cd "$tmp"/spinnaker-* && sudo dpkg -i lib*.deb spinnaker*.deb 2>/dev/null \
         || sudo apt-get -f install -y ) || true
     else
-      echo "!! Spinnaker .deb not on the mirror for ${codename}/${debarch}; get it from $TELEDYNE"
+      echo "!! $pkg not in FRI_SDK_DIR or the lab Dropbox; get it from $TELEDYNE"
     fi
   else
     _extract_spinnaker_libs_from_deb "$debarch" "$tmp" || true
@@ -304,8 +331,8 @@ mac_main() {
   if ! ( cd "$DEST/backend" && uv run python -c "import PySpin" 2>/dev/null ); then
     if [ ! -d /Applications/Spinnaker ]; then
       TMP=$(mktemp -d)
-      echo "downloading $MAC_DMG from the internal mirror ($SDK_BASE)…"
-      if curl -fL --progress-bar -o "$TMP/$MAC_DMG" "$SDK_BASE/$MAC_DMG"; then
+      echo "looking for $MAC_DMG in FRI_SDK_DIR or the lab Dropbox…"
+      if sdk_get "$MAC_DMG" "$TMP/$MAC_DMG"; then
         MNT=$(hdiutil attach -nobrowse -readonly "$TMP/$MAC_DMG" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)
         PKG=$(ls "$MNT"/*.pkg 2>/dev/null | head -1)
         if [ -n "$PKG" ]; then
@@ -314,14 +341,14 @@ mac_main() {
         fi
         hdiutil detach "$MNT" -quiet || true
       else
-        echo "Could not fetch the SDK from the mirror. Download 'Spinnaker 4.4 (macOS Apple Silicon)' from"
+        echo "$MAC_DMG not found in FRI_SDK_DIR or the lab Dropbox. Download 'Spinnaker 4.4 (macOS Apple Silicon)' from"
         echo "  $TELEDYNE  (free account), install the .pkg, then re-run this command."
       fi
     fi
     WHEEL_TGZ=$(ls /Applications/Spinnaker/PySpin/spinnaker_python-*-cp312-cp312-macosx_*_arm64.tar.gz 2>/dev/null | head -1 || true)
     if [ -z "$WHEEL_TGZ" ]; then
       TMP=${TMP:-$(mktemp -d)}
-      curl -fsL -o "$TMP/pyspin-mac.tar.gz" "$SDK_BASE/spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz" && WHEEL_TGZ="$TMP/pyspin-mac.tar.gz" || true
+      sdk_get spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz "$TMP/pyspin-mac.tar.gz" && WHEEL_TGZ="$TMP/pyspin-mac.tar.gz" || true
     fi
     if [ -n "$WHEEL_TGZ" ]; then
       TMP2=$(mktemp -d); tar -xzf "$WHEEL_TGZ" -C "$TMP2"

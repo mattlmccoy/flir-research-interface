@@ -37,7 +37,7 @@ export interface InstallSteps { command: string | null; shell: string; steps: st
 /** What the first-run page shows: a one-line installer per platform. */
 export function installSteps(platform: Platform): InstallSteps {
   const tail = [
-    "The FLIR Spinnaker SDK is fetched from this project's internal mirror; if that fails the script says so, you get it from Teledyne's page (link below) and re-run the same command.",
+    "The FLIR Spinnaker SDK is copied from the lab's SDK folder in Dropbox (Teledyne's licence doesn't allow a public download); if it isn't there the script says so, you get it from Teledyne's page (link below) and re-run the same command.",
     "Leave this page open: it detects the operator by itself and continues.",
   ];
   if (platform === "windows") {

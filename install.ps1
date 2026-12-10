@@ -4,10 +4,26 @@
 $ErrorActionPreference = "Stop"
 $Repo = "https://github.com/mattlmccoy/flir-research-interface.git"
 $Dest = if ($env:FRI_HOME) { $env:FRI_HOME } else { Join-Path $HOME "flir-research-interface" }
-$SdkBase = if ($env:FRI_SDK_BASE_URL) { $env:FRI_SDK_BASE_URL } else { "https://github.com/mattlmccoy/flir-research-interface/releases/download/sdk-4.4.0.246" }
+# Teledyne's SDK can't be redistributed, so there is no public download. The installer copies it
+# from FRI_SDK_DIR, else the lab's Dropbox (exact Teledyne file name, up to 5 folders deep), else
+# FRI_SDK_BASE_URL if you host a private copy.
+$SdkBase = $env:FRI_SDK_BASE_URL
 $SdkExe = "SpinnakerSDK_FULL_4.4.0.246_x64.exe"
 $PySpinZip = "spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.zip"
 function Say($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
+function Get-SdkFile($name, $out) {
+  $found = $null
+  if ($env:FRI_SDK_DIR -and (Test-Path (Join-Path $env:FRI_SDK_DIR $name))) { $found = Join-Path $env:FRI_SDK_DIR $name }
+  if (-not $found) {
+    foreach ($root in Get-ChildItem $HOME -Directory -Filter "*Dropbox*" -ErrorAction SilentlyContinue) {
+      $hit = Get-ChildItem $root.FullName -Recurse -Depth 5 -File -Filter $name -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($hit) { $found = $hit.FullName; break }
+    }
+  }
+  if ($found) { Write-Host "using $found"; Copy-Item $found $out -Force }
+  elseif ($SdkBase) { Invoke-WebRequest "$SdkBase/$name" -OutFile $out }
+  else { throw "$name not found in FRI_SDK_DIR or the lab Dropbox" }
+}
 
 Say "Tools (git, Python 3.12, uv, ffmpeg) via winget"
 foreach ($pkg in @("Git.Git", "Python.Python.3.12", "astral-sh.uv", "Gyan.FFmpeg")) {
@@ -60,19 +76,19 @@ if (-not ($pyspinOk -and $sdkOk)) {
   $tmp = Join-Path $env:TEMP "fri-sdk"; New-Item -ItemType Directory -Force $tmp | Out-Null
   try {
     if (-not $sdkOk) {
-      Write-Host "downloading $SdkExe (~270 MB) from the internal mirror…"
-      Invoke-WebRequest "$SdkBase/$SdkExe" -OutFile (Join-Path $tmp $SdkExe)
+      Write-Host "looking for $SdkExe (~270 MB) in FRI_SDK_DIR or the lab Dropbox…"
+      Get-SdkFile $SdkExe (Join-Path $tmp $SdkExe)
       Write-Host "installing Spinnaker silently (a UAC prompt may appear)…"
       Start-Process (Join-Path $tmp $SdkExe) -ArgumentList '/S','/v"/qn"' -Wait
     }
     if (-not $pyspinOk) {
-      Invoke-WebRequest "$SdkBase/$PySpinZip" -OutFile (Join-Path $tmp $PySpinZip)
+      Get-SdkFile $PySpinZip (Join-Path $tmp $PySpinZip)
       Expand-Archive (Join-Path $tmp $PySpinZip) -DestinationPath (Join-Path $tmp "pyspin") -Force
       $whl = Get-ChildItem (Join-Path $tmp "pyspin") -Recurse -Filter "*.whl" | Select-Object -First 1
       Push-Location (Join-Path $Dest "backend"); uv pip install $whl.FullName; Pop-Location
     }
   } catch {
-    Write-Warning "Could not fetch the SDK from $SdkBase ($($_.Exception.Message))."
+    Write-Warning "Could not get the SDK ($($_.Exception.Message))."
     Write-Warning "Download 'Spinnaker 4.4 Full SDK (Windows x64)' and 'PySpin cp312 win_amd64' from"
     Write-Warning "https://www.teledynevisionsolutions.com/products/spinnaker-sdk/ then re-run this script."
   }
