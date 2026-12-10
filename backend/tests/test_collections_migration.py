@@ -5,6 +5,7 @@ each run is a hand-made dir holding only ``metadata.json``, with ``._<run>`` App
 for the first 90 (the recon count). The drive test uses the captured v1 ``.drive-index.json``
 fixture with its ``/Volumes/FLIR SSD`` mount prefix rebased onto ``tmp/Drive``.
 """
+
 from __future__ import annotations
 
 import errno
@@ -181,6 +182,10 @@ def test_cross_device_rename_fails_not_copies(
     assert [e["event"] for e in _log(base / LOG_NAME)] == ["start", "error", "done"]
 
 
+def _posix(p: str) -> str:
+    return p.replace("\\", "/")
+
+
 def test_drive_pass_rewrites_index(tmp_path: Path) -> None:
     local = tmp_path / "local"
     local.mkdir()
@@ -190,13 +195,13 @@ def test_drive_pass_rewrites_index(tmp_path: Path) -> None:
     root = mount / storage.DRIVE_SUBDIR
     idx = json.loads(V1_INDEX.read_text())
     old_prefix = "/Volumes/FLIR SSD"
-    text = json.dumps(idx).replace(old_prefix, str(mount))  # rebase the captured paths
+    # rebase the captured paths; escape the new prefix so a Windows path stays valid JSON
+    text = json.dumps(idx).replace(old_prefix, json.dumps(str(mount))[1:-1])
     (local / storage.INDEX_NAME).write_text(text)
     names = [r["name"] for r in idx["runs"]]
     for n in names:
         _make_run(root, n)
     with _client(local) as c:
-
         plan = c.get("/api/collections/migration", params={"volume": "drive", "target": TARGET})
         assert plan.status_code == 200, plan.text
         assert sorted(m["name"] for m in plan.json()["moves"]) == sorted(names)
@@ -209,11 +214,11 @@ def test_drive_pass_rewrites_index(tmp_path: Path) -> None:
         out = json.loads((local / storage.INDEX_NAME).read_text())
         assert out["schema"] == 2
         assert {e["collection"] for e in out["runs"]} == {TARGET}
-        for e in out["runs"]:
-            assert e["path"].endswith(f"/FLIR-recordings/{TARGET}/{e['name']}")
+        for e in out["runs"]:  # paths are written with the OS separator
+            assert _posix(e["path"]).endswith(f"/FLIR-recordings/{TARGET}/{e['name']}")
             tp = e.get("thermal_preview")
             if tp:
-                assert f"/FLIR-recordings/{TARGET}/{e['name']}/" in tp["path"]
+                assert f"/FLIR-recordings/{TARGET}/{e['name']}/" in _posix(tp["path"])
 
 
 def test_drive_plan_409_when_unplugged(tmp_path: Path) -> None:
