@@ -141,7 +141,7 @@ wheels = [
 
 [[package]]
 name = "flir-research-interface"
-version = "0.4.70"
+version = "0.4.71"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
@@ -172,7 +172,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "h5py", specifier = ">=3.10" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
-    { name = "lab-storage", git = "https://github.com/mattlmccoy/lab-storage?rev=v0.1.0" },
+    { name = "lab-storage", git = "https://github.com/mattlmccoy/lab-storage?rev=14dc5121ecf027ba3333ee9fe9f9c55210d9edbc" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "numcodecs", specifier = ">=0.13,<0.16" },
     { name = "numpy", specifier = ">=1.26" },
@@ -294,8 +294,8 @@ wheels = [
 
 [[package]]
 name = "lab-storage"
-version = "0.1.0"
-source = { git = "https://github.com/mattlmccoy/lab-storage?rev=v0.1.0#1bbd35252a221e9aec672ab16620b82025f531cd" }
+version = "0.1.1"
+source = { git = "https://github.com/mattlmccoy/lab-storage?rev=14dc5121ecf027ba3333ee9fe9f9c55210d9edbc#14dc5121ecf027ba3333ee9fe9f9c55210d9edbc" }
 dependencies = [
     { name = "psutil" },
 ]
