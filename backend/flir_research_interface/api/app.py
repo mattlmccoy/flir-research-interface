@@ -62,7 +62,7 @@ from flir_research_interface.concurrency import KeyedLocks
 from flir_research_interface.dir_size import DirSizeCache
 from flir_research_interface.playback.reader import ExperimentReader, list_experiments
 from flir_research_interface.recording.recorder import Recorder, RecorderState
-from flir_research_interface.sdk_install import detect_and_select, pyspin_importable
+from flir_research_interface.sdk_install import detect_and_select, pyspin_fix, pyspin_importable
 from flir_research_interface.visible import full_range
 
 logger = logging.getLogger(__name__)
@@ -753,6 +753,7 @@ def create_app(
             "steps": list(sel.steps),
             "pyspin_importable": ok,
             "pyspin_detail": detail,
+            "pyspin_fix": None if ok else pyspin_fix(sel.pyspin_local, sys.executable),
         }
 
     @app.get("/api/setup/discovery")
