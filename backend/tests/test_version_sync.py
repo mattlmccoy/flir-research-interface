@@ -1,7 +1,8 @@
 """One version: rfam-release publishes __init__.__version__, uv and pip read pyproject.toml."""
 
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 import flir_research_interface
 
