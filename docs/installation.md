@@ -11,10 +11,12 @@ The first-run page of the website shows the right command for the machine you ar
 | Linux (Ubuntu, Fedora, Arch, openSUSE) | `curl -fsSL https://raw.githubusercontent.com/mattlmccoy/flir-research-interface/main/install.sh \| bash` |
 
 Each script installs the tools, clones or updates the repo, installs the Spinnaker SDK and PySpin
-from the project's **internal SDK mirror** (GitHub release `sdk-4.4.0.246`; the SDK itself is
-Teledyne FLIR's and its official page is <https://www.teledynevisionsolutions.com/products/spinnaker-sdk/>),
+from the **lab's SDK folder in Dropbox** (the SDK is Teledyne FLIR's and can't be redistributed, so
+there is no public download; the official page is <https://www.teledynevisionsolutions.com/products/spinnaker-sdk/>),
 asks for the camera credentials, and installs a background service (launchd / Task Scheduler /
-systemd --user). Set `FRI_SDK_BASE_URL` to use a different mirror.
+systemd --user). The scripts find each Teledyne file by its exact name anywhere up to 8 folders deep (the lab copy is in `research/binderjet/code/sdk-4.4.0.246`)
+in a `*Dropbox*` folder in your home folder (or `~/Library/CloudStorage`). Set `FRI_SDK_DIR` to
+point at another folder, or `FRI_SDK_BASE_URL` at a private web copy.
 
 **Linux distros.** The installer detects your package manager (apt, dnf, pacman, or zypper),
 installs the runtime deps, and registers a `systemd --user` service. The **camera driver
@@ -23,9 +25,9 @@ on Fedora/Arch/openSUSE by extracting the Spinnaker C++ libraries out of those s
 `/opt/spinnaker/lib` (glibc-forward-compatible, so the Ubuntu 24.04 build runs on newer Fedora) and
 running `ldconfig` — no dpkg required.
 
-The **PySpin Python wheel** is arch-specific. The installer looks for it on the SDK mirror first,
+The **PySpin Python wheel** is arch-specific. The installer looks for it in the SDK folder first,
 then for a copy you've downloaded from Teledyne into `~/Downloads` (the `.tar.gz` or its unpacked
-folder). If the x86_64 wheel isn't on the mirror yet, download *Spinnaker Python 4.4.0.246* (cp312,
+folder). The lab folder has no x86_64 Linux wheel, so on such a machine download *Spinnaker Python 4.4.0.246* (cp312,
 `linux_x86_64`) from the [Teledyne SDK page](https://www.teledynevisionsolutions.com/products/spinnaker-sdk/),
 drop it in `~/Downloads`, and run `fri-update`. Without the camera the operator still runs in
 simulated mode. On Fedora, full `ffmpeg` (the `libx264` encoder that **mp4 export** needs) comes
@@ -58,12 +60,9 @@ FRI_EXPERIMENTS_ROOT=/Users/you/Dropbox/FLIR-experiments
 it — the setting persists across updates. The operator reads it at startup (`fri-serve` logs the
 resolved root). Set it once, then `launchctl kickstart -k …` (or the platform restart) to apply.
 
-Publishing the mirror (owner only, from a machine that has the artifacts):
-
-```bash
-gh release create sdk-4.4.0.246 --prerelease --title "Spinnaker SDK 4.4.0.246 (internal mirror)" --notes "Internal mirror; SDK is Teledyne FLIR's."
-gh release upload sdk-4.4.0.246 vendor/spinnaker/*  Spinnaker-4.4.0.246.dmg spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.zip
-```
+The lab's SDK folder (owner only): Teledyne's files, unrenamed, are in the lab Dropbox under
+`research/binderjet/code/sdk-4.4.0.246/`. Never put them in a public place
+(GitHub releases included): Teledyne's EULA does not allow redistribution.
 
 Files the scripts look for: `Spinnaker-4.4.0.246.dmg` (macOS; override the name
 with `FRI_MAC_DMG`), `spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz`,

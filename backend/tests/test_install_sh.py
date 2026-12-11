@@ -113,3 +113,41 @@ def test_uninstall_is_sourceable_and_does_nothing_on_import(tmp_path: Path) -> N
     )
     assert "ok" in out.stdout
     assert sentinel.exists(), "sourcing uninstall.sh must not delete anything"
+
+
+def _sdk_get(
+    home: Path, name: str, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    out = home / "out.bin"
+    script = f'FRI_INSTALL_LIB=1 source "{INSTALL_SH}"\nsdk_get "{name}" "{out}"\n'
+    env = {"PATH": os.environ["PATH"], "FRI_INSTALL_LIB": "1", "HOME": str(home)}
+    env.update(extra_env or {})
+    return subprocess.run([BASH, "-c", script], env=env, capture_output=True, text=True)
+
+
+def test_sdk_files_come_from_the_lab_dropbox_not_a_public_url(tmp_path: Path) -> None:
+    """Teledyne's SDK can't be redistributed: the installer copies it from the lab Dropbox."""
+    name = "spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz"
+    folder = tmp_path / "GaTech Dropbox" / "Me" / "lab" / "research" / "binderjet" / "code"
+    folder = folder / "sdk-4.4.0.246"
+    folder.mkdir(parents=True)
+    (folder / name).write_bytes(b"sdk")
+    r = _sdk_get(tmp_path, name)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "out.bin").read_bytes() == b"sdk"
+    assert 'SDK_BASE="${FRI_SDK_BASE_URL:-}"' in INSTALL_SH.read_text()  # no default public URL
+
+
+def test_sdk_missing_everywhere_fails_without_downloading(tmp_path: Path) -> None:
+    r = _sdk_get(tmp_path, "SpinnakerSDK_FULL_4.4.0.246_x64.exe")
+    assert r.returncode != 0
+    assert not (tmp_path / "out.bin").exists()
+
+
+def test_fri_sdk_dir_wins(tmp_path: Path) -> None:
+    d = tmp_path / "sdk"
+    d.mkdir()
+    (d / "x.tar.gz").write_bytes(b"from-dir")
+    r = _sdk_get(tmp_path, "x.tar.gz", {"FRI_SDK_DIR": str(d)})
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "out.bin").read_bytes() == b"from-dir"
