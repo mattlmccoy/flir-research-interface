@@ -68,10 +68,15 @@ export function SetupPage({ onConnected, status, onConnectFailed, collections = 
             {!pyspinOk && (
               <div className="warnbox">
                 <div><b>{String(sdk.sdk_artifact_hint || sdk.reason)}</b></div>
+                {sdk.pyspin_fix
+                  ? <div><b>What to do:</b> {String((sdk.pyspin_fix as Any).text)}
+                      {(sdk.pyspin_fix as Any).command ? <div><code>{String((sdk.pyspin_fix as Any).command)}</code></div> : null}</div>
+                  : <>
                 <div className="muted">PySpin is not installed in the Python environment this copy of FLIR runs in
                   (Python {String(sdk.python_tag)}). Installing the Spinnaker SDK alone does not add it. Running from
                   RFAM Suite: Settings, FLIR studio, "PySpin wheel", and pick the {String(sdk.python_tag)} wheel.
                   {sdk.pyspin_local ? ` A wheel was found at ${String(sdk.pyspin_local)}.` : ""}</div>
+                    </>}
                 <ol>{(sdk.steps as string[] | undefined)?.map((s, i) => <li key={i}><code>{s}</code></li>)}</ol>
                 <div className="muted">Easiest fix: re-run the one-line installer from the first-run page; it copies Spinnaker and PySpin from the lab's SDK folder in Dropbox. Otherwise download them from Teledyne (free account).</div>
               </div>

@@ -19,11 +19,12 @@ Naming conventions were taken from real 4.4.0.246 downloads observed on 2026-09-
 
 from __future__ import annotations
 
+import dataclasses
 import fnmatch
 import os
 import platform
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -227,23 +228,84 @@ def _linux_codename() -> str | None:
     return None
 
 
-def detect_and_select(vendor_dir: str = DEFAULT_VENDOR_DIR) -> Selection:
-    """Detect this machine and scan ``vendor_dir`` (+ macOS bundled dir) for local artifacts."""
+def detect_and_select(
+    vendor_dir: str = DEFAULT_VENDOR_DIR,
+    *,
+    home: str | None = None,
+    python: tuple[int, int] | None = None,
+) -> Selection:
+    """Detect this machine and scan for local artifacts: ``vendor_dir``, the macOS bundled dir,
+    and Downloads with its immediate subfolders (Teledyne's PySpin zip unpacks to
+    ``Downloads/<name>/<name>.whl``)."""
+    home = home if home is not None else os.path.expanduser("~")
+    downloads = os.path.join(home, "Downloads")
     search_dirs = [vendor_dir]
     if platform.system() == "Darwin":
         search_dirs.append(MACOS_PYSPIN_DIR)
+    search_dirs.append(downloads)
     local: list[str] = []
     for d in search_dirs:
-        if os.path.isdir(d):
-            local.extend(os.path.join(d, f) for f in sorted(os.listdir(d)))
-    return select_artifacts(
+        if not os.path.isdir(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            full = os.path.join(d, f)
+            local.append(full)
+            if d == downloads and f.startswith("spinnaker") and os.path.isdir(full):
+                local.extend(os.path.join(full, g) for g in sorted(os.listdir(full)))
+    sel = select_artifacts(
         system=platform.system(),
         machine=platform.machine(),
-        python=(sys.version_info.major, sys.version_info.minor),
+        python=python or (sys.version_info.major, sys.version_info.minor),
         linux_codename=_linux_codename() if platform.system() == "Linux" else None,
         local_files=local,
         vendor_dir=vendor_dir,
     )
+    return dataclasses.replace(sel, pyspin_search_dirs=tuple(search_dirs)) if sel.supported else sel
+
+
+def pyspin_fix(
+    found: str | None, python_exe: str, environ: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    """What to do when PySpin is not importable in the Python that runs this server. The
+    Spinnaker SDK installer puts the camera driver on the machine; PySpin is a separate wheel
+    that must be installed into THIS Python (a fresh venv, e.g. one RFAM Suite made, never has
+    it)."""
+    env = os.environ if environ is None else environ
+    in_suite = bool(env.get("RFAM_SUITE")) or "RFAM Suite" in python_exe
+    py = f"cp{sys.version_info.major}{sys.version_info.minor}"
+    archive = found is not None and found.lower().endswith((".tar.gz", ".tgz", ".zip"))
+    command = f'uv pip install --python "{python_exe}" "{found}"' if found and not archive else None
+    if in_suite:
+        if found:
+            where = f"Found it at {found}."
+        else:
+            where = (
+                f"Get spinnaker_python-{SPINNAKER_VERSION}-{py}-… (a separate download next to the "
+                "Spinnaker SDK, or inside /Applications/Spinnaker/PySpin on a Mac)."
+            )
+        text = (
+            "PySpin is not installed in the copy of FLIR studio that RFAM Suite runs. "
+            f"{where} RFAM Suite 0.1.21 or newer finds it in Downloads, Desktop, the Spinnaker "
+            "folder or the lab Dropbox when FLIR studio is installed or updated. Or choose it "
+            "(the .whl, or the .zip/.tar.gz it came in) in RFAM Suite → Settings → FLIR studio → "
+            "PySpin wheel: saving installs it right away."
+        )
+    else:
+        if archive:
+            how = (
+                f"Found it packed in {found}: unpack it, choose the .whl inside, and install it "
+                f'with uv pip install --python "{python_exe}" <the .whl>.'
+            )
+        elif found:
+            how = f"Install the wheel found at {found} with: {command}"
+        else:
+            how = (
+                "PySpin is a separate download from the Spinnaker SDK: get the "
+                f"{py} wheel for this machine and install it into this Python with "
+                "uv pip install --python."
+            )
+        text = f"PySpin is not installed in the Python running this server ({python_exe}). {how}"
+    return {"in_suite": in_suite, "text": text, "command": command, "found": found}
 
 
 def _lazy_dlopen_flags(current: int) -> int:
