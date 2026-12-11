@@ -4,6 +4,11 @@ All notable user-visible changes to the FLIR research interface (A70 thermal stu
 Versions follow `backend/pyproject.toml`; each version's date is the date of the commit that set it.
 Work committed while the package still read 0.0.1 is grouped under "Before 0.2.0".
 
+## 0.4.74 — 2026-12-11
+### Changed
+- PySpin missing under RFAM Suite: the Setup page says the suite (0.1.25+) installs PySpin when FLIR starts, and no longer suggests the one-line installer, which doesn't apply to a suite copy
+- Installers copy the Spinnaker SDK from the lab Dropbox (or FRI_SDK_DIR) instead of a public release (#21)
+
 ## 0.4.73 — 2026-12-11
 ### Changed
 - PySpin missing: the Setup page looks in Downloads (and the Spinnaker folder on a Mac) and gives the exact fix: under RFAM Suite, that the suite installs it by itself or where to choose it; standalone, the `uv pip install` command for this Python (#22)
