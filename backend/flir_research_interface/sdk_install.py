@@ -285,8 +285,9 @@ def pyspin_fix(
             )
         text = (
             "PySpin is not installed in the copy of FLIR studio that RFAM Suite runs. "
-            f"{where} RFAM Suite 0.1.21 or newer finds it in Downloads, Desktop, the Spinnaker "
-            "folder or the lab Dropbox when FLIR studio is installed or updated. Or choose it "
+            f"{where} RFAM Suite 0.1.25 or newer installs it when FLIR studio starts (stop and "
+            "start FLIR studio from the suite), looking in its kept copy, Downloads, Desktop, the "
+            "Spinnaker folder and the lab Dropbox. Or choose it "
             "(the .whl, or the .zip/.tar.gz it came in) in RFAM Suite → Settings → FLIR studio → "
             "PySpin wheel: saving installs it right away."
         )
