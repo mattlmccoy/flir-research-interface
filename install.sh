@@ -10,7 +10,7 @@ REPO="https://github.com/mattlmccoy/flir-research-interface.git"
 DEST="${FRI_HOME:-$HOME/flir-research-interface}"
 # Teledyne's SDK can't be redistributed, so there is no public download. The installer copies it
 # from a folder on this computer: FRI_SDK_DIR, else the lab's Dropbox (any file with the exact
-# Teledyne name, up to 5 folders deep), else FRI_SDK_BASE_URL if you host a private copy.
+# Teledyne name, up to 8 folders deep), else FRI_SDK_BASE_URL if you host a private copy.
 SDK_DIR="${FRI_SDK_DIR:-}"
 SDK_BASE="${FRI_SDK_BASE_URL:-}"
 TELEDYNE="https://www.teledynevisionsolutions.com/products/spinnaker-sdk/"
@@ -28,7 +28,9 @@ sdk_get() {
   else
     for root in "$HOME"/*[Dd]ropbox* "$HOME"/Library/CloudStorage/*[Dd]ropbox*; do
       [ -d "$root" ] || continue
-      found="$(find "$root" -maxdepth 5 -type f -name "$name" -print 2>/dev/null | head -1 || true)"
+      found="$(find "$root" -maxdepth 8 \( -name node_modules -o -name .git -o -name .venv \
+        -o -name site-packages -o -name __pycache__ \) -prune -o -type f -name "$name" -print \
+        2>/dev/null | head -1 || true)"
       [ -n "$found" ] && break
     done
   fi

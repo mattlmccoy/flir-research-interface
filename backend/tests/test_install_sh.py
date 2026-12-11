@@ -128,7 +128,8 @@ def _sdk_get(
 def test_sdk_files_come_from_the_lab_dropbox_not_a_public_url(tmp_path: Path) -> None:
     """Teledyne's SDK can't be redistributed: the installer copies it from the lab Dropbox."""
     name = "spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz"
-    folder = tmp_path / "GaTech Dropbox" / "Lab" / "RFAM vendor" / "Spinnaker 4.4.0.246"
+    folder = tmp_path / "GaTech Dropbox" / "Me" / "lab" / "research" / "binderjet" / "code"
+    folder = folder / "sdk-4.4.0.246"
     folder.mkdir(parents=True)
     (folder / name).write_bytes(b"sdk")
     r = _sdk_get(tmp_path, name)

@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 $Repo = "https://github.com/mattlmccoy/flir-research-interface.git"
 $Dest = if ($env:FRI_HOME) { $env:FRI_HOME } else { Join-Path $HOME "flir-research-interface" }
 # Teledyne's SDK can't be redistributed, so there is no public download. The installer copies it
-# from FRI_SDK_DIR, else the lab's Dropbox (exact Teledyne file name, up to 5 folders deep), else
+# from FRI_SDK_DIR, else the lab's Dropbox (exact Teledyne file name, up to 8 folders deep), else
 # FRI_SDK_BASE_URL if you host a private copy.
 $SdkBase = $env:FRI_SDK_BASE_URL
 $SdkExe = "SpinnakerSDK_FULL_4.4.0.246_x64.exe"
@@ -16,7 +16,8 @@ function Get-SdkFile($name, $out) {
   if ($env:FRI_SDK_DIR -and (Test-Path (Join-Path $env:FRI_SDK_DIR $name))) { $found = Join-Path $env:FRI_SDK_DIR $name }
   if (-not $found) {
     foreach ($root in Get-ChildItem $HOME -Directory -Filter "*Dropbox*" -ErrorAction SilentlyContinue) {
-      $hit = Get-ChildItem $root.FullName -Recurse -Depth 5 -File -Filter $name -ErrorAction SilentlyContinue | Select-Object -First 1
+      $hit = Get-ChildItem $root.FullName -Recurse -Depth 8 -File -Filter $name -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '\\(node_modules|\.git|\.venv|site-packages)\\' } | Select-Object -First 1
       if ($hit) { $found = $hit.FullName; break }
     }
   }

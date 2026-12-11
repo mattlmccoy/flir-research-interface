@@ -14,7 +14,7 @@ Each script installs the tools, clones or updates the repo, installs the Spinnak
 from the **lab's SDK folder in Dropbox** (the SDK is Teledyne FLIR's and can't be redistributed, so
 there is no public download; the official page is <https://www.teledynevisionsolutions.com/products/spinnaker-sdk/>),
 asks for the camera credentials, and installs a background service (launchd / Task Scheduler /
-systemd --user). The scripts find each Teledyne file by its exact name anywhere up to 5 folders deep
+systemd --user). The scripts find each Teledyne file by its exact name anywhere up to 8 folders deep (the lab copy is in `research/binderjet/code/sdk-4.4.0.246`)
 in a `*Dropbox*` folder in your home folder (or `~/Library/CloudStorage`). Set `FRI_SDK_DIR` to
 point at another folder, or `FRI_SDK_BASE_URL` at a private web copy.
 
@@ -60,8 +60,8 @@ FRI_EXPERIMENTS_ROOT=/Users/you/Dropbox/FLIR-experiments
 it — the setting persists across updates. The operator reads it at startup (`fri-serve` logs the
 resolved root). Set it once, then `launchctl kickstart -k …` (or the platform restart) to apply.
 
-The lab's SDK folder (owner only): put Teledyne's files, unrenamed, in the lab Dropbox under
-`RFAM vendor/Spinnaker 4.4.0.246/` with a `SHA256SUMS` file. Never put them in a public place
+The lab's SDK folder (owner only): Teledyne's files, unrenamed, are in the lab Dropbox under
+`research/binderjet/code/sdk-4.4.0.246/`. Never put them in a public place
 (GitHub releases included): Teledyne's EULA does not allow redistribution.
 
 Files the scripts look for: `Spinnaker-4.4.0.246.dmg` (macOS; override the name
