@@ -102,48 +102,64 @@ def test_no_local_match_yields_none_and_download_instruction() -> None:
     assert any("teledynevisionsolutions.com" in step for step in sel.steps)
 
 
-# --- PySpin missing in the Python that runs this server (RFAM Suite or a fresh venv), 2026-12-10 -------------------
+# --- PySpin missing in the Python that runs this server (RFAM Suite or a fresh venv) ---
 from flir_research_interface.sdk_install import detect_and_select, pyspin_fix  # noqa: E402
+
+SUITE_PY = (
+    "C:/Users/m/AppData/Roaming/RFAM Suite/tools/flir/versions/0.4.72/backend/.venv/"
+    "Scripts/python.exe"
+)
+WIN_WHL = "spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.whl"
+MAC_TGZ = "spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz"
 
 
 def test_a_wheel_in_a_downloads_subfolder_is_found(tmp_path, monkeypatch) -> None:
-    """Teledyne's zip unpacks to Downloads/<name>/<name>.whl: look two folders deep in Downloads."""
+    """Teledyne's zip unpacks to Downloads/<name>/<name>.whl: look two folders deep."""
     import platform as _pf
+
     monkeypatch.setattr(_pf, "system", lambda: "Windows")
     monkeypatch.setattr(_pf, "machine", lambda: "AMD64")
     name = f"spinnaker_python-{SPINNAKER_VERSION}-cp312-cp312-win_amd64"
     (tmp_path / "Downloads" / name).mkdir(parents=True)
     (tmp_path / "Downloads" / name / f"{name}.whl").write_bytes(b"x")
-    sel = detect_and_select(vendor_dir=str(tmp_path / "nowhere"), home=str(tmp_path), python=(3, 12))
+    sel = detect_and_select(
+        vendor_dir=str(tmp_path / "nowhere"), home=str(tmp_path), python=(3, 12)
+    )
     assert sel.pyspin_local and sel.pyspin_local.endswith(f"{name}.whl")
     assert str(tmp_path / "Downloads") in sel.pyspin_search_dirs
 
 
 def test_fix_under_rfam_suite_points_at_the_suite_setting() -> None:
-    fix = pyspin_fix(found="C:/Users/m/Downloads/x/spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.whl",
-                     python_exe="C:/Users/m/AppData/Roaming/RFAM Suite/tools/flir/versions/0.4.72/backend/.venv/"
-                                "Scripts/python.exe", environ={})
+    fix = pyspin_fix(found=f"C:/Users/m/Downloads/x/{WIN_WHL}", python_exe=SUITE_PY, environ={})
     assert fix["in_suite"] is True
     assert "RFAM Suite → Settings → FLIR studio → PySpin wheel" in fix["text"]
-    assert "spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.whl" in fix["text"]
+    assert WIN_WHL in fix["text"]
 
 
 def test_fix_standalone_gives_the_exact_install_command_for_this_python() -> None:
-    fix = pyspin_fix(found="/Users/m/Downloads/w.whl", python_exe="/Users/m/flir/backend/.venv/bin/python", environ={})
+    py = "/Users/m/flir/backend/.venv/bin/python"
+    fix = pyspin_fix(found="/Users/m/Downloads/w.whl", python_exe=py, environ={})
     assert fix["in_suite"] is False
-    assert fix["command"] == 'uv pip install --python "/Users/m/flir/backend/.venv/bin/python" "/Users/m/Downloads/w.whl"'
+    assert fix["command"] == f'uv pip install --python "{py}" "/Users/m/Downloads/w.whl"'
 
 
 def test_fix_without_a_wheel_says_where_to_get_it_and_that_it_is_not_the_sdk() -> None:
     fix = pyspin_fix(found=None, python_exe="/x/RFAM Suite/tools/flir/bin/python", environ={})
     assert "separate download" in fix["text"] and "cp312" in fix["text"]
-    assert pyspin_fix(found=None, python_exe="/x/py", environ={"RFAM_SUITE": "1"})["in_suite"] is True
+    assert pyspin_fix(found=None, python_exe="/x/py", environ={"RFAM_SUITE": "1"})["in_suite"]
 
 
-def test_an_archive_is_named_as_an_archive_with_the_wheel_inside() -> None:
-    """macOS ships the wheel inside a .tar.gz (/Applications/Spinnaker/PySpin), Windows as a .zip download."""
-    for found in ("/Applications/Spinnaker/PySpin/spinnaker_python-4.4.0.246-cp312-cp312-macosx_14_0_arm64.tar.gz",
-                  "C:/Users/m/Downloads/spinnaker_python-4.4.0.246-cp312-cp312-win_amd64.zip"):
-        fix = pyspin_fix(found=found, python_exe="/x/RFAM Suite/py", environ={})
+def test_an_archive_standalone_says_unpack_and_choose_the_wheel() -> None:
+    """macOS ships the wheel inside a .tar.gz, Windows as a .zip download."""
+    for found in (f"/Applications/Spinnaker/PySpin/{MAC_TGZ}", "C:/Users/m/Downloads/w.zip"):
+        fix = pyspin_fix(found=found, python_exe="/x/py", environ={})
         assert "unpack it" in fix["text"] and "choose the .whl inside" in fix["text"]
-        assert fix["command"] is None                       # uv cannot install an archive directly
+        assert fix["command"] is None  # uv cannot install an archive directly
+
+
+def test_an_archive_under_the_suite_can_be_chosen_as_is() -> None:
+    """RFAM Suite 0.1.21+ unpacks the .zip/.tar.gz itself."""
+    found = f"/Applications/Spinnaker/PySpin/{MAC_TGZ}"
+    fix = pyspin_fix(found=found, python_exe=SUITE_PY, environ={})
+    assert MAC_TGZ in fix["text"] and ".zip/.tar.gz" in fix["text"]
+    assert fix["command"] is None

@@ -32,9 +32,11 @@ def test_setup_sdk_endpoint_reports_platform_selection() -> None:
 
 
 def test_setup_sdk_says_how_to_fix_a_missing_pyspin(monkeypatch) -> None:
-    """When PySpin is not importable here, the endpoint carries the concrete fix (not just a search result)."""
+    """When PySpin is not importable here, the endpoint carries the concrete fix."""
     from flir_research_interface.api import app as app_mod
-    monkeypatch.setattr(app_mod, "pyspin_importable", lambda: (False, "ModuleNotFoundError: No module named 'PySpin'"))
+
+    missing = (False, "ModuleNotFoundError: No module named 'PySpin'")
+    monkeypatch.setattr(app_mod, "pyspin_importable", lambda: missing)
     with _client() as c:
         body = c.get("/api/setup/sdk").json()
     assert body["pyspin_importable"] is False
