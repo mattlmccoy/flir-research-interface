@@ -33,6 +33,13 @@ def resolve_experiments_root(
     return None
 
 
+def pick_dotenv(cwd: Path, install_dotenv: Path) -> Path:
+    """``cwd/.env`` if present, else the install's ``backend/.env``. RFAM Suite runs the operator
+    from its data dir, which survives version updates; a new install dir has no ``.env``."""
+    local = cwd / ".env"
+    return local if local.is_file() else install_dotenv
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="FLIR Research Interface service")
     p.add_argument(
@@ -58,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    dotenv = Path(__file__).resolve().parents[2] / ".env"  # backend/.env (git-ignored)
+    dotenv = pick_dotenv(Path.cwd(), Path(__file__).resolve().parents[2] / ".env")
+    logger.info("camera settings from %s", dotenv)
     exp_root = resolve_experiments_root(os.environ, load_dotenv(dotenv) if dotenv.exists() else {})
     if exp_root is not None:
         logger.info("experiments root: %s", exp_root)
