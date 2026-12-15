@@ -4,6 +4,10 @@ All notable user-visible changes to the FLIR research interface (A70 thermal stu
 Versions follow `backend/pyproject.toml`; each version's date is the date of the commit that set it.
 Work committed while the package still read 0.0.1 is grouped under "Before 0.2.0".
 
+## 0.4.75 — 2026-12-15
+### Fixed
+- Under RFAM Suite, updating FLIR no longer loses the visible camera's login: the operator reads `.env` from its working folder (the suite's data folder, kept across updates) before the install's `backend/.env`
+
 ## 0.4.74 — 2026-12-11
 ### Changed
 - PySpin missing under RFAM Suite: the Setup page says the suite (0.1.25+) installs PySpin when FLIR starts, and no longer suggests the one-line installer, which doesn't apply to a suite copy

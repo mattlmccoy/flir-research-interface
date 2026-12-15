@@ -141,7 +141,7 @@ wheels = [
 
 [[package]]
 name = "flir-research-interface"
-version = "0.4.74"
+version = "0.4.75"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
