@@ -588,7 +588,7 @@ def create_app(
                     raise _VideoSkippedError
                 prog.update(step=step, done=done, total=total)
 
-            prog.update(step=step, done=0, total=0)
+            prog.update(step=step, done=0, total=0, started=time.monotonic())
             thermal_video.render_thermal_video(reader, on_progress=_cb, **kw)
 
         reader = ExperimentReader(exp_dir)
@@ -618,15 +618,19 @@ def create_app(
 
         async def _exports() -> None:
             async with app.state.render_locks.get(_dir_key(exp_dir)):
-                for step, fn in (
+                steps = (
                     # smart series first: the ROI CSV and run summary read them (Task 6)
                     ("smart ROI series", _compute_smart_rois),
                     ("automatic ROI series export", _export_roi_series),
                     ("run summary", _write_run_summary),
                     ("visible sample analysis", _analyse_visible_sample),
                     ("thermal preview video render", _render_thermal_video),
-                ):
-                    app.state.export_progress[here] = {"step": step, "done": 0, "total": 0}
+                )
+                for i, (step, fn) in enumerate(steps, 1):
+                    app.state.export_progress[here] = {
+                        "step": step, "done": 0, "total": 0, "index": i, "steps": len(steps),
+                        "started": time.monotonic(),
+                    }
                     try:
                         await run_in_threadpool(fn, exp_dir)
                     except _VideoSkippedError:
@@ -1624,6 +1628,7 @@ def create_app(
                 it["size_bytes"] = _dir_size(run_dir)
                 it.update(labels_mod.read_labels(run_dir))  # starred + tags
                 it["collection"] = coll
+                it["export"] = _export_info(run_dir) if lib == "local" else None
                 items.append(it)
         drive_root = next((r for lib, r in _roots() if lib == "drive"), None)
         if drive_root is not None:  # connected: remember what is on it for when it is unplugged
@@ -1780,8 +1785,14 @@ def create_app(
             raise
 
     def _export_info(run_dir: Path) -> dict[str, Any] | None:
+        """The run's post-stop export step (``index`` of ``steps``), its frames ``done`` of
+        ``total`` (0 when the step has no count) and ``elapsed_s`` in it; None when not exporting."""
         prog = app.state.export_progress.get(run_dir.resolve())
-        return dict(prog) if prog else None
+        if not prog:
+            return None
+        out = {k: v for k, v in prog.items() if k != "started"}
+        out["elapsed_s"] = round(time.monotonic() - prog.get("started", time.monotonic()), 1)
+        return out
 
     def _skip_video(run_dir: Path) -> bool:
         """Skip the post-stop video render of a run whose exports are still running (the one in

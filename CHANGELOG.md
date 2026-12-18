@@ -4,6 +4,10 @@ All notable user-visible changes to the FLIR research interface (A70 thermal stu
 Versions follow `backend/pyproject.toml`; each version's date is the date of the commit that set it.
 Work committed while the package still read 0.0.1 is grouped under "Before 0.2.0".
 
+## 0.4.76 — 2026-12-18
+### Added
+- Experiments: a run still finishing its post-stop exports shows a progress bar with the step (e.g. "step 5 of 5: rendering ROI video, 40%") and a time-left estimate, then "done rendering: ready to move" when it finishes
+
 ## 0.4.75 — 2026-12-15
 ### Fixed
 - Under RFAM Suite, updating FLIR no longer loses the visible camera's login: the operator reads `.env` from its working folder (the suite's data folder, kept across updates) before the install's `backend/.env`
