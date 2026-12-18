@@ -8,6 +8,7 @@ import { displayName } from "../lib/organize.ts";
 import { isOffline } from "../lib/storageSummary.ts";
 import { TagPopover } from "./TagPopover.tsx";
 import { MoveToCollection } from "./MoveToCollection.tsx";
+import { renderProgress } from "../lib/renderProgress.ts";
 
 interface Props {
   exp: Experiment; onOpen: () => void; onChanged: () => void;
@@ -35,6 +36,9 @@ export function ExperimentCard({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [move, setMove] = useState<{ done: number; total: number } | null>(null);
+  const rendering = renderProgress(exp.export);
+  const wasRendering = useRef(false);  // seen rendering this session -> say when it finishes
+  if (rendering) wasRendering.current = true;
   const [showTags, setShowTags] = useState(false);
   // Inline edit of the display name or notes (sidecar only; the run folder is never renamed).
   const [editing, setEditing] = useState<"title" | "notes" | null>(null);
@@ -319,6 +323,14 @@ export function ExperimentCard({
             </div>
           )}
         </div>
+        {rendering ? (
+          <div style={{ marginTop: 4 }} title="A move started now waits until this finishes">
+            <div className="hint">{rendering.label}{rendering.eta ? ` · ${rendering.eta}` : ""}</div>
+            <div className="progressbar" style={{ marginTop: 3 }}><div className={`progressbar-fill${rendering.pct === null ? " indeterminate" : ""}`} style={rendering.pct === null ? undefined : { width: `${rendering.pct}%` }} /></div>
+          </div>
+        ) : wasRendering.current && !move && (
+          <div className="hint" style={{ marginTop: 4 }}>done rendering: ready to move</div>
+        )}
         {move && (
           <div style={{ marginTop: 4 }}>
             <div className="hint">{onDrive ? "bringing back to local" : "moving to drive"}… {move.total > 0 ? `${Math.round((move.done / move.total) * 100)}%` : ""}</div>

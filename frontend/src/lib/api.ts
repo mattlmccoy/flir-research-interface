@@ -1,3 +1,4 @@
+import type { ExportProgress } from "./renderProgress.ts";
 import { apiUrl, loadOperatorBase, saveOperatorBase } from "./operator.ts";
 import { mediaPreviewQuery, type MediaPreviewOptions } from "./mediaQuery.ts";
 import type { VisibleGap, VisibleSegment } from "./visibleSegments.ts";
@@ -156,6 +157,8 @@ export interface Experiment {
   offline?: boolean;
   drive_label?: string;
   last_seen_utc?: string | null;
+  /** Post-stop exports still running for this run (null when done); see lib/renderProgress.ts. */
+  export?: ExportProgress | null;
 }
 
 export interface ExperimentInfo { name: string; path: string; n_frames: number; size_bytes?: number; width: number; height: number; duration_s: number; complete: boolean; ir_format: string | null; conversion: Record<string, unknown> | null; experiment: Record<string, unknown> | null; camera: Record<string, unknown> | null; software: Record<string, unknown> | null; started_utc: string | null; events?: Record<string, unknown>[]; manifest: Record<string, unknown> | null; visible?: { file?: string | null; measured_fps?: number | null; error?: string | null; segments?: VisibleSegment[] | null; gaps?: VisibleGap[] | null } | null; visible_timeline?: VisibleSegment[] | null; visible_alignment?: Record<string, unknown> | null; visible_sample?: VisibleSampleSummary | null; visible_sample_adjusted?: VisibleSampleAdjustedSummary | null; rois?: Record<string, unknown>[] | null; masks?: Record<string, unknown>[] | null; thermal_preview?: { path: string; bytes: number } | null; exports?: { name: string; bytes: number }[];
