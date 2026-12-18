@@ -1786,7 +1786,7 @@ def create_app(
 
     def _export_info(run_dir: Path) -> dict[str, Any] | None:
         """The run's post-stop export step (``index`` of ``steps``), its frames ``done`` of
-        ``total`` (0 when the step has no count) and ``elapsed_s`` in it; None when not exporting."""
+        ``total`` (0 when the step has no count) and ``elapsed_s`` in it; None if not exporting."""
         prog = app.state.export_progress.get(run_dir.resolve())
         if not prog:
             return None
