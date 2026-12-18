@@ -618,7 +618,7 @@ def create_app(
 
         async def _exports() -> None:
             async with app.state.render_locks.get(_dir_key(exp_dir)):
-                steps = (
+                steps: tuple[tuple[str, Callable[[Path], Any]], ...] = (
                     # smart series first: the ROI CSV and run summary read them (Task 6)
                     ("smart ROI series", _compute_smart_rois),
                     ("automatic ROI series export", _export_roi_series),
